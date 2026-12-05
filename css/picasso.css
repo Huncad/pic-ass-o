@@ -118,6 +118,19 @@
     -webkit-touch-callout:default;
   }
   html{height:100%;}
+  /* v4.64: témánkénti háttérkép (bg/<téma>.webp). Csak az aktív témáé töltődik be; a témaszínnel eltompítva, hogy a szöveg olvasható maradjon. */
+  :root{ --tbg:url(../bg/forest.webp); --tbg-veil:.62; }
+  html[data-theme="ocean"]{ --tbg:url(../bg/ocean.webp); }
+  html[data-theme="neon"]{ --tbg:url(../bg/neon.webp); }
+  html[data-theme="sunset"]{ --tbg:url(../bg/sunset.webp); }
+  html[data-theme="graphite"]{ --tbg:url(../bg/graphite.webp); }
+  html[data-theme="mocha"]{ --tbg:url(../bg/mocha.webp); }
+  html[data-theme="teal"]{ --tbg:url(../bg/teal.webp); }
+  html[data-theme="whiteboard"]{ --tbg:url(../bg/whiteboard.webp); --tbg-veil:.5; }
+  html[data-theme="cream"]{ --tbg:url(../bg/cream.webp); --tbg-veil:.5; }
+  html.dark-mode{ --tbg-veil:.82; }
+  html::before{ content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:linear-gradient(color-mix(in srgb, var(--bg) calc(var(--tbg-veil) * 100%), transparent), color-mix(in srgb, var(--bg) calc(var(--tbg-veil) * 100%), transparent)), var(--tbg) center / cover no-repeat; }
   body{
     margin:0; min-height:100vh;
     background:

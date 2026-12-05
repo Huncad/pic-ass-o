@@ -2,6 +2,9 @@
 // Minden új verzió ide kerül, ÉS a js/picasso.js APP_VERSION értéke is átírandó
 // (a tesztek ellenőrzik, hogy a kettő egyezik).
 export const CHANGELOG = [
+  { version:'4.64', changes:[
+    'Minden témának saját háttérképe lett (zöld tábla, óceán, neon, naplemente, grafit, kávé, smaragd, fehér és krém). A kép halványan a tartalom mögött látszik, a szöveg olvashatósága nem romlik, és csak az éppen használt téma képe töltődik le.'
+  ]},
   { version:'4.63', changes:[
     'Új alkalmazásikon (festőpaletta ecsettel) és új megosztási kép: a link előnézetén az avatarok is látszanak.'
   ]},
