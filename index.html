@@ -635,7 +635,7 @@
         </ul>
       </li>
       <li><b>Nyilvános szobák listája:</b> a szoba neve, a szobanyitó beceneve és a létszám, amíg a szoba nyitva van. Zárt szoba nem jelenik meg névvel. <i>Jogalap: 6. cikk (1) b.</i></li>
-      <li><b>Közös ranglista:</b> a ranglistán <b>csak regisztrált játékosok</b> szerepelnek: a befejezett játékokból a játékosnevük, egy belső fiókazonosító és a pontszámuk kerül a saját játékszerverre, <b>1 évig</b>. A vendégek (fiók nélküli játékosok) neve nem tárolódik, csak a pontszámuk, név nélkül. A fiókod törlésével a ranglistáról is azonnal lekerülsz. <i>Jogalap: jogos érdek (6. cikk (1) f) — tiltakozhatsz ellene.</i></li>
+      <li><b>Közös ranglista:</b> a ranglistán <b>csak regisztrált játékosok</b> szerepelnek: a befejezett játékokból a játékosnevük, egy belső fiókazonosító és a pontszámuk kerül a saját játékszerverre, <b>1 évig</b>. A vendégek (fiók nélküli játékosok) a ranglistán nem szerepelnek, és ott a nevük nem jelenik meg. <b>Játéknapló:</b> a befejezett játékokról (a játék vége, a játékosok beceneve és a pontszámuk, a vendégeké is) a játékszerveren egy külön, csak az üzemeltető számára látható napló készül, ami <b>90 nap</b> után törlődik; ez a közös ranglistától független, a céljai a visszaélések (pl. csalás, zaklatás) kivizsgálása és a játék működésének követése. A fiókod törlésével a ranglistáról és ebből a naplóból is lekerül a neved. <i>Jogalap: jogos érdek (6. cikk (1) f) — tiltakozhatsz ellene.</i></li>
       <li><b>Kitiltás:</b> ha a szobanyitó kirúg, egy véletlen eszközazonosítót és az IP-címed titkos kulccsal képzett lenyomatát (nem magát a címet) tároljuk a Netlify-on, hogy ne tudj visszalépni. Szobás tiltás legfeljebb 30, egész játékból való tiltás 7 napig marad meg. Emellett a saját játékszerver a memóriájában <b>24 óráig</b> megjegyzi a kirúgott játékos eszközazonosítóját, IP-címét és (ha van) fiókazonosítóját, hogy abba a szobába más névvel se léphessen vissza; ez lemezre nem kerül, és a szerver újraindításakor törlődik. Ha a kirúgott a szobanyitóval egy hálózaton (pl. ugyanazon a wifin) van, az IP-címet nem tiltjuk. <b>Kirúgási napló:</b> minden kirúgásról az üzemeltető naplót kap (időpont, szoba, a kirúgott és a szobanyitó beceneve, a véletlen eszközazonosító, az IP-cím lenyomata, hogy volt-e fiókja, és hány játékos jelezte), <b>180 napig</b>. Aki rendszeresen kirúgásra kerül, azt az üzemeltető <b>véglegesen kitilthatja</b>: ekkor az eszközazonosító, a hozzá látott IP-címek (a Netlify-on lenyomatként, a játékszerveren a tiltólistán) és a fiókazonosító a feloldásig tárolódik, és a kitiltás jele az eszközön is megmarad (helyi tárhely, IndexedDB, süti). <i>Jogalap: jogos érdek a játék rendjének és a többi játékos védelméhez (6. cikk (1) f).</i></li>
       <li><b>E-mail értesítő új szobákról (csak ha bekapcsolod a fiókodban):</b> értesítést csak regisztrált játékos kérhet; a levél a fiókod megerősített e-mail címére megy, ezért a bekapcsolás időpontján kívül nem tárolunk hozzá új adatot. Csak az új szobákról szóló értesítéshez használjuk (legfeljebb 15 percenként egy levél). Kikapcsoláskor, a levelek alján lévő leiratkozó linkre kattintva vagy a fiók törlésekor azonnal töröljük. <i>Jogalap: a hozzájárulásod (6. cikk (1) a), amit bármikor visszavonhatsz — a visszavonás az addigi küldések jogszerűségét nem érinti.</i> <b>Korábbi feliratkozók:</b> aki a fiókok bevezetése előtt, fiók nélkül iratkozott fel, egy tájékoztató levelet kap; ha 30 napon belül nem regisztrál ugyanazzal a címmel, a címét töröljük.</li>
       <li><b>Szabálytalan játék jelzése:</b> ha egy játékos eszközéről olyan üzenet érkezik, amit a játék módosítatlan változata nem küld (például üzenetáradat, más nevében küldött üzenet, a megfejtés a chatben), a többi eszköz ezt jelzi az üzemeltetőnek: a becenév, a véletlen eszközazonosító, a szoba, a gyanú fajtája és a jelző beceneve kerül a Netlify-on tárolt naplóba, <b>60 napig</b>. Az IP-címet nem tároljuk, csak egy lenyomatát. <i>Jogalap: jogos érdek a játék rendjének védelméhez (6. cikk (1) f).</i></li>
@@ -1215,6 +1215,7 @@
       <button type="button" role="tab" class="admin-tab" id="admin-tabbtn-visszajelzes" data-tab="visszajelzes" aria-controls="admin-tab-visszajelzes">📬 Visszajelzések</button>
       <button type="button" role="tab" class="admin-tab" id="admin-tabbtn-gyanus" data-tab="gyanus" aria-controls="admin-tab-gyanus">🚩 Gyanús esetek</button>
       <button type="button" role="tab" class="admin-tab" id="admin-tabbtn-kirugasok" data-tab="kirugasok" aria-controls="admin-tab-kirugasok">🚫 Kirúgások</button>
+      <button type="button" role="tab" class="admin-tab" id="admin-tabbtn-jatekok" data-tab="jatekok" aria-controls="admin-tab-jatekok">🎲 Játéknapló</button>
       <button type="button" role="tab" class="admin-tab" id="admin-tabbtn-beallitas" data-tab="beallitas" aria-controls="admin-tab-beallitas">⚙️ Beállítások</button>
     </div>
 
@@ -1439,6 +1440,25 @@
       <div id="admin-kick-perms"></div>
       <h4 style="margin:14px 0 6px;color:var(--yellow);">Napló</h4>
       <div id="admin-kick-log"></div>
+    </div>
+    </div>
+
+    <!-- v4.66: az összes befejezett játék, a vendégekkel együtt (csak az adminnak) -->
+    <div class="admin-tabpanel" id="admin-tab-jatekok" role="tabpanel" aria-labelledby="admin-tabbtn-jatekok">
+    <div class="admin-note" style="margin-bottom:18px;">
+      <div class="admin-panel-header" style="margin-bottom:6px;">
+        <strong style="color:var(--chalk);">🎲 Játéknapló</strong>
+        <button class="secondary small" id="admin-games-load" type="button">🔄 Betöltés</button>
+      </div>
+      Minden befejezett, megerősített játék: mikor, kik játszottak (a vendégek beceneve is) és mennyi pontot értek el.
+      A naplót a játékszerver <b>90 napig</b> őrzi, a ranglistától független, és csak te látod. A 2026. 11. 14. előtti játékoknál a vendégek neve is megvan,
+      a későbbi, még a naplózás előtti játékoknál a vendégek név nélkül szerepelnek.
+      <input type="search" id="admin-games-filter" placeholder="Szűrés névre…" aria-label="Szűrés névre" maxlength="24" style="margin:10px 0 0;width:100%;box-sizing:border-box;">
+      <div id="admin-games-status" class="admin-warning" style="text-align:left;"></div>
+      <h4 style="margin:14px 0 6px;color:var(--yellow);">Játékosok</h4>
+      <div id="admin-games-people"></div>
+      <h4 style="margin:14px 0 6px;color:var(--yellow);">Játékok (legújabb elöl)</h4>
+      <div id="admin-games-list"></div>
     </div>
     </div>
 

@@ -2,7 +2,7 @@ import { badNameReason, normalize, squash, editDistance, guessVerdict, isPlainOb
 import { Account } from './account.js';
 import { initProfile, openProfile, openTrophyBoard, levelOf, levelTitle, achievementsOf, TIERS } from './profile.js';
 // v4.30: the game's version (the release notes in js/changelog.js must start with it)
-const APP_VERSION = '4.65';
+const APP_VERSION = '4.66';
 // Pinned to an exact version on purpose: Trystero picks its signalling relays
 // from a list that changes between releases, so an unpinned import can leave
 // two devices (e.g. a phone with a cached older copy and a PC) using different
@@ -13188,6 +13188,67 @@ try{
   }
   document.getElementById('admin-kick-load').addEventListener('click', ()=>{ sndClick(); loadAdminKicks(); });
   document.getElementById('admin-tabbtn-kirugasok').addEventListener('click', ()=>{ if(adminSession) loadAdminKicks(); });
+
+  // ---- v4.66: játéknapló — az összes befejezett játék, a vendégekkel együtt ----
+  const GAMELOG_URL = '/.netlify/functions/gamelog';
+  let gameLogData = null;
+  function adminGamesStatus(text, kind){
+    const el = document.getElementById('admin-games-status'); if(!el) return;
+    el.style.color = kind === 'err' ? 'var(--red)' : kind === 'ok' ? 'var(--green)' : 'var(--chalk-dim)';
+    el.textContent = text;
+  }
+  function renderAdminGames(){
+    const j = gameLogData; if(!j) return;
+    const q = String(document.getElementById('admin-games-filter').value || '').trim().toLowerCase();
+    const items = (j.items || []).filter(g => !q || g.players.some(p => String(p.name || '').toLowerCase().includes(q)));
+    const day = ts => new Date(ts).toLocaleDateString('hu-HU', { timeZone:'Europe/Budapest', year:'numeric', month:'long', day:'numeric', weekday:'long' });
+    const hm = ts => new Date(ts).toLocaleTimeString('hu-HU', { timeZone:'Europe/Budapest', hour:'2-digit', minute:'2-digit' });
+    const dur = g => { const m = g.start ? Math.round((g.at - g.start) / 60000) : 0; return m > 0 && m < 600 ? ` · ${m} perc` : ''; };
+    // játékosonként összesítve (becenév szerint; a név nélküli régi vendégsorok kimaradnak)
+    const by = new Map();
+    for(const g of items){
+      const top = Math.max(...g.players.map(p => p.score));
+      for(const p of g.players){
+        if(!p.name) continue;
+        const k = p.name.toLowerCase();
+        const e = by.get(k) || { name: p.name, games: 0, wins: 0, first: g.at, last: g.at, reg: false };
+        e.games++; if(p.score === top && top > 0) e.wins++; e.first = Math.min(e.first, g.at); e.last = Math.max(e.last, g.at); if(p.reg) e.reg = true;
+        by.set(k, e);
+      }
+    }
+    const fd = ts => new Date(ts).toLocaleDateString('hu-HU', { timeZone:'Europe/Budapest', month:'short', day:'numeric' });
+    const people = [...by.values()].sort((a, b) => b.games - a.games || b.last - a.last);
+    document.getElementById('admin-games-people').innerHTML = people.length
+      ? '<div style="font-size:.88rem;line-height:1.7;text-align:left;">' + people.slice(0, 200).map(e =>
+        `${e.reg ? '👤' : '👻'} <b>${escapeHtml(e.name)}</b> — ${e.games} játék, ${e.wins} győzelem · ${escapeHtml(fd(e.first))}${e.first !== e.last ? ' – ' + escapeHtml(fd(e.last)) : ''}`).join('<br>') + '</div>'
+      : '<p class="center-note">Nincs találat.</p>';
+    let lastDay = '', html = '';
+    for(const g of items.slice(0, 500)){
+      const d = day(g.at);
+      if(d !== lastDay){ html += `<h5 style="margin:12px 0 4px;color:var(--chalk-dim);">${escapeHtml(d)}</h5>`; lastDay = d; }
+      const top = Math.max(...g.players.map(p => p.score));
+      const rows = [...g.players].sort((a, b) => b.score - a.score).map(p => {
+        const nm = p.name ? escapeHtml(p.name) : '<i style="opacity:.6">név nélküli vendég</i>';
+        return `${p.reg ? '👤' : '👻'} ${nm} <b>${Number(p.score) || 0}</b>${p.score === top && top > 0 ? ' 🏆' : ''}`;
+      }).join(' · ');
+      html += `<div class="admin-note" style="margin:4px 0;padding:6px 10px;text-align:left;font-size:.88rem;"><span style="color:var(--chalk-dim);">${escapeHtml(hm(g.at))} vége${escapeHtml(dur(g))}</span> — ${rows}</div>`;
+    }
+    document.getElementById('admin-games-list').innerHTML = html || '<p class="center-note">Nincs találat.</p>';
+    adminGamesStatus(`${items.length} játék${q ? ' (szűrve)' : ''}. 👤 regisztrált, 👻 vendég. A napló a játékszerveren ${j.keepDays} napig marad${j.logSince ? '; a névvel való naplózás ' + new Date(j.logSince).toLocaleDateString('hu-HU', { timeZone:'Europe/Budapest' }) + ' óta tart' : ''}.`, 'ok');
+  }
+  async function loadAdminGames(){
+    adminGamesStatus('Betöltés…');
+    try{
+      if(!adminSession) throw new Error('Lépj be újra az admin oldalra.');
+      const r = await fetch(GAMELOG_URL, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-admin-session': adminSession }, body:'{}' });
+      const j = await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+      gameLogData = j; renderAdminGames();
+    }catch(e){ adminGamesStatus(e instanceof TypeError ? 'A szerver nem érhető el.' : e.message, 'err'); }
+  }
+  document.getElementById('admin-games-load').addEventListener('click', ()=>{ sndClick(); loadAdminGames(); });
+  document.getElementById('admin-games-filter').addEventListener('input', renderAdminGames);
+  document.getElementById('admin-tabbtn-jatekok').addEventListener('click', ()=>{ if(adminSession) loadAdminGames(); });
 
   async function renderChangelog(){
     const currentVersion = APP_VERSION;

@@ -481,6 +481,27 @@ function saveGamesNow(){
     fs.renameSync(tmp, GAMES_FILE);
   }catch(e){ log('ranglista mentési hiba', e.message); }
 }
+// v4.66: ADMIN-NAPLÓ — minden megerősített, befejezett játék, a vendégek beceneveivel együtt. Csak az adminnak látható
+// (aláírt kérésre, /api/admin/games), a ranglistába nem számít bele. 90 nap után törlődik; fióktörléskor a fiók nevei kikerülnek belőle.
+const ADMINLOG_FILE = path.join(DATA_DIR, 'adminlog.json');
+const ADMINLOG_KEEP_MS = 90 * 86400_000;
+let adminLog = [];
+try{ adminLog = JSON.parse(fs.readFileSync(ADMINLOG_FILE, 'utf8')); if(!Array.isArray(adminLog)) adminLog = []; }catch(e){ adminLog = []; }
+function pruneAdminLog(){
+  const cut = Date.now() - ADMINLOG_KEEP_MS;
+  const keep = adminLog.filter(g => (g.at || 0) >= cut);
+  if(keep.length !== adminLog.length){ adminLog.length = 0; adminLog.push(...keep); return true; }
+  return false;
+}
+function saveAdminLog(){
+  try{
+    const tmp = ADMINLOG_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(adminLog));
+    fs.renameSync(tmp, ADMINLOG_FILE);
+  }catch(e){ log('admin-napló mentési hiba', e.message); }
+}
+setInterval(() => { if(pruneAdminLog()) saveAdminLog(); }, 6 * 3600_000).unref?.();
+setTimeout(() => { if(pruneAdminLog()) saveAdminLog(); }, 6000).unref?.();
 const lastReportByRoom = new Map();
 /** roomId -> Map(hash -> { rows, voters:Set(peerId), at }) — még meg nem erősített eredmények */
 const pendingResults = new Map();
@@ -552,9 +573,13 @@ function recordGame(peer, rows){
   // v4.40: a ranglistára csak regisztrált (jeggyel igazolt) játékos kerül név szerint;
   // a vendégek sora név nélkül marad meg (a győztes megállapításához kell a pontjuk)
   const players = e.rows.map(r => { const a = info.accts && info.accts.get(nameKey(r.name)); return a ? { name: a.name, score: r.score, u: a.uid } : { g: 1, score: r.score }; });
-  if(!players.some(p => p.u)) return 'nincs regisztrált játékos';
   e.done = true;
   lastReportByRoom.set(roomId, now);
+  // v4.66: admin-napló (név szerint, a vendégek is) — a ranglistától függetlenül
+  adminLog.push({ at: now, start: info.createdAt, players: e.rows.map(r => { const a = info.accts && info.accts.get(nameKey(r.name)); return a ? { name: a.name, score: r.score, u: a.uid } : { name: r.name.slice(0, 24), score: r.score }; }) });
+  if(adminLog.length > 5000) adminLog.splice(0, adminLog.length - 5000);
+  pruneAdminLog(); saveAdminLog();
+  if(!players.some(p => p.u)) return 'nincs regisztrált játékos';
   games.push({ at: now, start: info.createdAt, players });
   pruneOldGames();
   if(games.length > 20000) games.splice(0, games.length - 20000);
@@ -566,6 +591,9 @@ function recordGame(peer, rows){
 /** Fióktörlés: a játékos sorai névtelenné válnak; amiben már nincs regisztrált játékos, az a játék törlődik. */
 function forgetAccount(uid){
   let changed = 0;
+  let alChanged = 0;
+  for(const g of adminLog) for(const p of g.players) if(p.u === uid){ p.name = '(törölt fiók)'; delete p.u; alChanged++; }
+  if(alChanged) saveAdminLog();
   for(const g of games){
     g.players = g.players.map(p => { if(p.u !== uid) return p; changed++; return { g: 1, score: p.score }; });
   }
@@ -732,6 +760,27 @@ const server = http.createServer((req, res) => {
       nameCache.clear();
       log('fiók törölve a ranglistáról', `${n} sor`);
       res.writeHead(200, { 'content-type':'application/json' }); res.end('{"ok":true}');
+    });
+    return;
+  }
+  // v4.66: az admin a Netlify-on át (aláírt kérés) lekérheti az összes befejezett játékot, a vendégekkel együtt
+  if(url.pathname === '/api/admin/games' && req.method === 'POST'){
+    let raw = '';
+    req.on('data', c => { raw += c; if(raw.length > 4000) req.destroy(); });
+    req.on('end', () => {
+      let c = null;
+      try{ c = verifySigned(String(JSON.parse(raw).proof || '')); }catch(e){}
+      if(!c || c.games !== true){ res.writeHead(403, { 'content-type':'application/json' }); res.end('{"error":"forbidden"}'); return; }
+      pruneAdminLog();
+      const ats = new Set(adminLog.map(g => g.at));
+      // a naplózás előtti (v4.66 előtti) játékok: ami megvan belőlük, név nélküli vendégsorokkal
+      const legacy = games.filter(g => !ats.has(g.at)).map(g => ({ at: g.at, start: g.start || 0, legacy: true,
+        players: g.players.map(p => p.name ? { name: p.name, score: p.score, reg: !!p.u } : { name: '', score: p.score, reg: false }) }));
+      const fresh = adminLog.map(g => ({ at: g.at, start: g.start || 0,
+        players: g.players.map(p => ({ name: p.name, score: p.score, reg: !!p.u })) }));
+      const items = [...fresh, ...legacy].sort((a, b) => b.at - a.at).slice(0, 2000);
+      res.writeHead(200, { 'content-type':'application/json', 'cache-control':'no-store' });
+      res.end(JSON.stringify({ ok: true, keepDays: Math.round(ADMINLOG_KEEP_MS / 86400_000), logSince: adminLog.length ? Math.min(...adminLog.map(g => g.at)) : 0, items }));
     });
     return;
   }

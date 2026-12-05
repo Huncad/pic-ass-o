@@ -2,6 +2,9 @@
 // Minden új verzió ide kerül, ÉS a js/picasso.js APP_VERSION értéke is átírandó
 // (a tesztek ellenőrzik, hogy a kettő egyezik).
 export const CHANGELOG = [
+  { version:'4.66', changes:[
+    'Admin: új „🎲 Játéknapló” fül — az összes befejezett játék, a vendégek beceneveivel együtt (mikor, kik játszottak, mennyi pontot értek el), szűréssel és játékosonkénti összesítéssel. A napló 90 napig marad meg a játékszerveren, az Adatvédelmi tájékoztató is ezt írja.'
+  ]},
   { version:'4.65', changes:[
     'Javítás: az „Értesítés új szobákról” panel nem nyílik ki magától nagy ablakban, így nem takarja el a „Szoba létrehozása” gombot.',
     'A Közös ranglista nem marad üres: ha még nincs befejezett kétfős játék, a saját eredményed látszik, vagy útmutató.'

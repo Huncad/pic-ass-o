@@ -317,6 +317,31 @@ test('ranglista: regisztrált játékos nélkül a játék nem kerül fel', asyn
   await Promise.all([a.close(), b.close()]);
 });
 
+test('v4.66: a játéknapló a vendégeket is tartalmazza, de csak aláírt kérésre adja ki', async () => {
+  const x = client('gnap0001'), y = client('gnap0002');
+  await Promise.all([x.connect(), y.connect()]);
+  await x.join('v2:szoba-naplo'); await y.join('v2:szoba-naplo');
+  await sleep(350);
+  const rows = [{ name: 'Naplos Vendeg', score: 120 }, { name: 'Masik Vendeg', score: 40 }];
+  x.ws.send(JSON.stringify({ t: 'result', rows })); y.ws.send(JSON.stringify({ t: 'result', rows }));
+  await sleep(250);
+  const post = body => fetch(`http://127.0.0.1:${PORT}/api/admin/games`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  assert.equal((await post({})).status, 403, 'aláírás nélkül nem');
+  assert.equal((await post({ proof: signed({ games: true, e: Date.now() - 1 }) })).status, 403, 'lejárt');
+  assert.equal((await post({ proof: signed({ ban: 'x'.repeat(10), e: Date.now() + 60000 }) })).status, 403, 'más célra aláírt kérés nem jó');
+  const r = await post({ proof: signed({ games: true, e: Date.now() + 60000 }) });
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  const g = j.items.find(it => it.players.some(p => p.name === 'Naplos Vendeg'));
+  assert.ok(g, 'a vendégekből álló játék benne van a naplóban');
+  assert.deepEqual(g.players.map(p => [p.name, p.score, p.reg]).sort(), [['Masik Vendeg', 40, false], ['Naplos Vendeg', 120, false]]);
+  assert.equal(j.keepDays, 90);
+  // a nyilvános ranglistán nem jelenik meg
+  const pub = await (await fetch(`http://127.0.0.1:${PORT}/api/ranglista?napok=0`)).json();
+  assert.ok(!JSON.stringify(pub).includes('Naplos'), 'a vendég nem kerül a ranglistára');
+  await Promise.all([x.close(), y.close()]);
+});
+
 test('akciókorlát: a chat-áradatot a szerver eldobja, a rajz forgalmát nem', async () => {
   const a = client('kkkk1'), b = client('llll1');
   await Promise.all([a.connect(), b.connect()]);
