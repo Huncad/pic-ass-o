@@ -2,7 +2,7 @@ import { badNameReason, normalize, squash, editDistance, guessVerdict, isPlainOb
 import { Account } from './account.js';
 import { initProfile, openProfile, openTrophyBoard, levelOf, levelTitle, achievementsOf, TIERS } from './profile.js';
 // v4.30: the game's version (the release notes in js/changelog.js must start with it)
-const APP_VERSION = '4.64';
+const APP_VERSION = '4.65';
 // Pinned to an exact version on purpose: Trystero picks its signalling relays
 // from a list that changes between releases, so an unpinned import can leave
 // two devices (e.g. a phone with a cached older copy and a PC) using different
@@ -1854,6 +1854,9 @@ try{
     set(open);
     tg.addEventListener('click', ()=>{ open = !open; set(open); try{ localStorage.setItem('picasso-sub-open', open ? '1' : '0'); }catch(e){} try{ fitMainBoard(); }catch(e){} });
     const shut = ()=>{ if(open && floating()){ open = false; set(false); } };
+    // v4.65: a lebegő (fit-frame) állapot a betöltés után derül ki, ezért az első méretezés után még egyszer becsukjuk
+    window.__subShutIfFloating = shut;
+    shut();
     document.addEventListener('pointerdown', e=>{ if(!box.contains(e.target)) shut(); });
     document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && open && floating()){ shut(); try{ tg.focus(); }catch(err){} } });
   })();
@@ -3339,7 +3342,10 @@ try{
     const dockW = document.body.classList.contains('chat-docked') ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock-w')) || 0) : 0;
     const W = window.innerWidth - dockW, H = window.innerHeight;
     const big = W >= (dockW ? 900 : 1200) && H >= 680;
+    const wasFit = document.body.classList.contains('fit-frame');
     document.body.classList.toggle('fit-frame', big);
+    // v4.65: amikor a lebegő (fit-frame) elrendezés bekapcsol, a nyitva maradt értesítő panelt becsukjuk — különben eltakarja a „Szoba létrehozása” gombot
+    if(big && !wasFit){ try{ if(window.__subShutIfFloating) window.__subShutIfFloating(); }catch(e){} }
     const z = big ? Math.max(1, Math.min(1.8, W / 1500, H / 900)) : 1;
     document.documentElement.style.setProperty('--ui-z', z.toFixed(3));
     const usable = big && !b.classList.contains('hidden') && !b.classList.contains('wide-mode');
@@ -12070,7 +12076,20 @@ try{
         if(!r.ok) throw new Error(r.status);
         const rows = await r.json();
         if(my !== reqId) return;
-        if(!Array.isArray(rows) || !rows.length){ body.innerHTML = '<p class="rank-empty">Még nincs befejezett játék ebben az időszakban.</p>'; return; }
+        if(!Array.isArray(rows) || !rows.length){
+          // v4.65: üres ranglista helyett a saját eredményed látszik, hogy ne legyen üres az ablak
+          const st = loadPersonalStats(), g = Number(st.games) || 0;
+          if(g > 0){
+            const nm = String((Account.user && Account.user.name) || myName || 'Te').slice(0, 24);
+            const avg = Math.round((Number(st.points) || 0) / g);
+            body.innerHTML = '<p class="rank-empty">Ebben az időszakban még nem fejeződött be legalább kétfős játék, ezért a közös lista üres. Addig itt a te eredményed:</p>'
+              + '<table class="rank-table"><thead><tr><th class="rank-n">#</th><th>Név</th><th>Győzelem</th><th>Játék</th><th>Átlag</th><th class="hide-s">Legjobb</th></tr></thead><tbody>'
+              + `<tr class="podium p1"><td class="rank-n">⭐</td><td>${escapeHtml(nm)}</td><td>${Number(st.wins) || 0}</td><td>${g}</td><td>${avg}</td><td class="hide-s">${Number(st.best) || 0}</td></tr></tbody></table>`;
+          } else {
+            body.innerHTML = '<p class="rank-empty">Még nincs befejezett játék ebben az időszakban. Hívj meg valakit egy szobába, és az első befejezett kétfős játék után itt jelenik meg a neved. ✏️</p>';
+          }
+          return;
+        }
         const medal = i => i===0?'🥇':i===1?'🥈':i===2?'🥉':String(i+1);
         const n = v => Number.isFinite(Number(v)) ? Number(v) : 0;
         body.innerHTML = '<table class="rank-table"><thead><tr><th class="rank-n">#</th><th>Név</th><th><span class="full">Győzelem</span><span class="abbr" aria-hidden="true">Győz.</span></th><th>Játék</th><th>Átlag</th><th class="hide-s">Legjobb</th></tr></thead><tbody>'

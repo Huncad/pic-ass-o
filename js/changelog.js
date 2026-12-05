@@ -2,6 +2,10 @@
 // Minden új verzió ide kerül, ÉS a js/picasso.js APP_VERSION értéke is átírandó
 // (a tesztek ellenőrzik, hogy a kettő egyezik).
 export const CHANGELOG = [
+  { version:'4.65', changes:[
+    'Javítás: az „Értesítés új szobákról” panel nem nyílik ki magától nagy ablakban, így nem takarja el a „Szoba létrehozása” gombot.',
+    'A Közös ranglista nem marad üres: ha még nincs befejezett kétfős játék, a saját eredményed látszik, vagy útmutató.'
+  ]},
   { version:'4.64', changes:[
     'Minden témának saját háttérképe lett (zöld tábla, óceán, neon, naplemente, grafit, kávé, smaragd, fehér és krém). A kép halványan a tartalom mögött látszik, a szöveg olvashatósága nem romlik, és csak az éppen használt téma képe töltődik le.'
   ]},
