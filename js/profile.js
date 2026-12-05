@@ -104,7 +104,8 @@ export async function openProfile(name){
   }
   const av = String(p.avatar || '');
   const avEm = ctx.avatarEmoji ? ctx.avatarEmoji(av) : '';
-  const head = `<div class="pf-head"><span class="pf-av" style="--c:${/^#[0-9a-fA-F]{3,8}$/.test(av) ? av : '#556'}">${esc(avEm || String(p.name || '?').slice(0, 1).toUpperCase())}</span>
+  const avImg = ctx.avatarImg ? ctx.avatarImg(av) : '';   // v4.62
+  const head = `<div class="pf-head"><span class="pf-av" style="--c:${/^#[0-9a-fA-F]{3,8}$/.test(av) ? av : '#556'}">${avImg || esc(avEm || String(p.name || '?').slice(0, 1).toUpperCase())}</span>
     <div><div class="pf-name"><span class="acct-badge">✔</span> ${esc(p.name)}</div>
     <div class="pf-sub">Regisztrált: ${esc(fmtDate(p.createdAt))} · ${N(p.followers)} követő${p.roomCode ? ` · 🏷️ ${esc(p.roomCode)}` : ''}</div></div></div>`;
   const followBtn = p.mine ? '' : (ctx.account && ctx.account.user

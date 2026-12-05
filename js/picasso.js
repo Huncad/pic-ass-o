@@ -2,7 +2,7 @@ import { badNameReason, normalize, squash, editDistance, guessVerdict, isPlainOb
 import { Account } from './account.js';
 import { initProfile, openProfile, openTrophyBoard, levelOf, levelTitle, achievementsOf, TIERS } from './profile.js';
 // v4.30: the game's version (the release notes in js/changelog.js must start with it)
-const APP_VERSION = '4.61';
+const APP_VERSION = '4.62';
 // Pinned to an exact version on purpose: Trystero picks its signalling relays
 // from a list that changes between releases, so an unpinned import can leave
 // two devices (e.g. a phone with a cached older copy and a PC) using different
@@ -1729,7 +1729,7 @@ try{
         b.tabIndex = c === myAvatarColor ? 0 : -1;
         b.setAttribute('aria-label', av.n);
         b.title = av.n;
-        b.textContent = av.e;
+        { const im = avatarImg(c); if(im) b.innerHTML = im; else b.textContent = av.e; }
         b.addEventListener('click', ()=>chooseAv(c, false));
         b.addEventListener('keydown', (e)=>{
           const cols = Math.max(1, getComputedStyle(box).gridTemplateColumns.split(' ').length);
@@ -2886,6 +2886,13 @@ try{
   const AVATAR_COLORS = AVATARS.map(a=>a.c);
   const AVATAR_BY_COLOR = new Map(AVATARS.map(a=>[a.c.toUpperCase(), a.e]));
   function avatarEmoji(color){ return typeof color === 'string' ? (AVATAR_BY_COLOR.get(color.toUpperCase()) || '') : ''; }
+  // v4.62: rajzolt avatarképek (avatars/<név>.webp) az emoji helyett; ugyanabban a sorrendben, mint az AVATARS
+  const AVATAR_SLUGS = ["cica", "pingvin", "beka", "unikornis", "polip", "balna", "roka", "teknos", "maci", "panda", "malac", "bagoly", "bohoc", "ufo", "robot", "szellem", "dino", "alruhas", "cowboy", "kaki", "csirke", "fagyos", "bolondos", "laza"];
+  const AVATAR_SLUG_BY_COLOR = new Map(AVATARS.map((a, i)=>[a.c.toUpperCase(), AVATAR_SLUGS[i]]));
+  function avatarImg(color){
+    const sl = typeof color === 'string' ? AVATAR_SLUG_BY_COLOR.get(color.toUpperCase()) : '';
+    return sl ? `<img class="av-img" src="avatars/${sl}.webp" alt="" width="64" height="64" draggable="false">` : '';
+  }
   function loadMyAvatarColor(){
     try{
       const saved = localStorage.getItem('picasso-avatar-color');
@@ -3395,7 +3402,7 @@ try{
     const color = playerAvatars[peerId];
     const badge = acctBadgeHtml(peerId);   // v4.40: ✔ a regisztrált, igazolt név előtt
     if(!(typeof color === 'string' && SAFE_COLOR_RE.test(color))) return badge;
-    const em = avatarEmoji(color);   // v4.18
+    const em = avatarImg(color) || avatarEmoji(color);   // v4.18 / v4.62: kép, ennek hiányában emoji
     return (em ? `<span class="name-av" aria-hidden="true">${em}</span>` : `<span class="name-dot" style="background:${color};"></span>`) + badge;
   }
 
@@ -10401,7 +10408,7 @@ try{
     const raw = playerAvatars[peerId];
     const color = (typeof raw === 'string' && SAFE_COLOR_RE.test(raw)) ? raw : '#8c9a94';
     const initial = Array.from((name || '?').trim())[0] || '?';
-    const em = avatarEmoji(color);   // v4.18: the chosen avatar, if the colour is one of ours
+    const em = avatarImg(color) || avatarEmoji(color);   // v4.18 / v4.62: the chosen avatar, if the colour is one of ours
     const st = acctState(peerId);   // v4.42: ✔ corner for registered, dashed ring for guests
     return `<span class="rav ${em ? 'rav-emoji ' : ''}${st ? 'acct-' + st + ' ' : ''}${extraClass||''}" style="--c:${color};"${st === 'guest' ? ' title="Vendég (nem regisztrált)"' : st === 'reg' ? ' title="Regisztrált játékos"' : ''}>${em || escapeHtml(initial)}</span>`;
   }
@@ -12003,7 +12010,7 @@ try{
   Account.onChange(()=>{ try{ paintRegPromo(); if(Account.user) document.getElementById('reg-nudge').classList.add('hidden'); }catch(e){} });
 
   // ---- v4.49: profil ----
-  initProfile({ serverBase: SRV.enabled ? SRV.base : '', account: Account, avatarEmoji: c=>{ try{ return avatarEmoji(c); }catch(e){ return ''; } },
+  initProfile({ serverBase: SRV.enabled ? SRV.base : '', account: Account, avatarEmoji: c=>{ try{ return avatarEmoji(c); }catch(e){ return ''; } }, avatarImg: c=>{ try{ return avatarImg(c); }catch(e){ return ''; } },
     onFollow: (on, name, pid)=>Account.follow(on, name, pid) });
   document.addEventListener('click', e=>{
     const b = e.target.closest && e.target.closest('.acct-badge.clickable[data-pname]');
