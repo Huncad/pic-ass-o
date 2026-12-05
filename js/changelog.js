@@ -2,6 +2,9 @@
 // Minden új verzió ide kerül, ÉS a js/picasso.js APP_VERSION értéke is átírandó
 // (a tesztek ellenőrzik, hogy a kettő egyezik).
 export const CHANGELOG = [
+  { version:'4.63', changes:[
+    'Új alkalmazásikon (festőpaletta ecsettel) és új megosztási kép: a link előnézetén az avatarok is látszanak.'
+  ]},
   { version:'4.62', changes:[
     'Az avatarok emoji helyett saját, rajzolt képeket kaptak (24 figura): a választóban, a névsorban, a játékosok neve előtt és a profilon is. A játékosszín ugyanaz maradt, így régebbi változatokkal is együtt működik.'
   ]},
