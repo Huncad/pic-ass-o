@@ -2,7 +2,7 @@ import { badNameReason, normalize, squash, editDistance, guessVerdict, isPlainOb
 import { Account } from './account.js';
 import { initProfile, openProfile, openTrophyBoard, levelOf, levelTitle, achievementsOf, TIERS } from './profile.js';
 // v4.30: the game's version (the release notes in js/changelog.js must start with it)
-const APP_VERSION = '4.69';
+const APP_VERSION = '4.71';
 // Pinned to an exact version on purpose: Trystero picks its signalling relays
 // from a list that changes between releases, so an unpinned import can leave
 // two devices (e.g. a phone with a cached older copy and a PC) using different
@@ -8936,107 +8936,12 @@ try{
     // Nobody picks in time: one of the three is chosen at random.
     armAutoPress(buttons[Math.floor(Math.random()*buttons.length)]);
   });
-  // ===== v3.40: "Mi ez?" — what does the word look like? =====
-  // Only on the drawer's own device; the clock keeps running. A short
-  // summary + picture from the Hungarian Wikipedia, with an image search as
-  // the always-working fallback.
-  const whatIsCache = new Map();
-  async function fetchJson(url){
-    const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 6000);
-    try{ const r = await fetch(url, { signal: ctrl.signal }); return r.ok ? await r.json() : null; }
-    finally{ clearTimeout(t); }
-  }
-  async function wikiSummary(title){
-    const d = await fetchJson('https://hu.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g,'_')) + '?redirect=true');
-    if(!d || d.type === 'disambiguation' || !d.extract) return null;
-    // v3.47: an article about a film, band, person, village… that only shares
-    // the name is not what the drawer needs ("Ász" the film, "Fészek" the club)
-    const about = (String(d.description || '') + ' ' + String(d.extract || '').slice(0, 160)).toLowerCase();
-    const offTopic = WI_OFFTOPIC.test(String(d.description || '').toLowerCase()) ||
-      /^[^.]{0,120}\b(település|község|városrész|falu|amerikai film|magyar film|horror|vígjáték|thriller|akciófilm|filmsorozat|filmdráma|televíziós sorozat|tévésorozat|együttes|zenekar|nagylemez|stúdióalbum|kislemez|regény|folyóirat|videójáték|labdarúgó|színész|énekes|politikus|keresztnév|vezetéknév|családnév)\b/.test(about);
-    let img = (d.thumbnail && d.thumbnail.source) || '';
-    // maps, flags, coats of arms, logos, charts and portraits are not pictures of the thing
-    if(img && WI_BADIMG.test(decodeURIComponent(img))) img = '';
-    return { title: d.title, text: d.extract, img, offTopic,
-             url: (d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page) || '' };
-  }
-  const WI_OFFTOPIC = /(film|sorozat|album|kislemez|dal\b|együttes|zenekar|regény|könyv|folyóirat|magazin|újság|videójáték|település|község|falu|város\b|megye|egyértelműsítő|keresztnév|vezetéknév|családnév|labdarúgó|színész|énekes|politikus|író\b|festő\b|zeneszerző|cég|vállalat|márka|párt\b)/;
-  const WI_BADIMG = /(map|térkép|terkep|locator|location|lage|flag|zászló|zaszlo|coat[_ ]of[_ ]arms|címer|cimer|wappen|logo|emblem|signature|aláírás|diagram|chart|graph|grafikon|icon|ikon|portrait|portré|seal|stamp|bélyeg|scheme|séma|svg\.png)/i;
+  // ===== "Mi ez?" — a szó saját rajza (v4.71: nincs külső szolgáltatás, nincs Wikipédia) =====
+  // A rajz a szokepek/<kód>.webp fájl: a kód a szó SHA-1 hash-ének első 10 hexa jegye.
   // the drawer can hide a picture that does not fit; remembered on this device
   const WI_HIDE_KEY = 'picasso-whatis-noimg';
   function wiHiddenImgs(){ try{ const v = JSON.parse(localStorage.getItem(WI_HIDE_KEY) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
   function wiHideImg(word){ try{ const v = wiHiddenImgs(); if(!v.includes(word)){ v.push(word); localStorage.setItem(WI_HIDE_KEY, JSON.stringify(v.slice(-500))); } }catch(e){} }
-  // v3.42: only answers that really belong to the word. A search hit that
-  // merely mentions the word somewhere ("hegedűhúr" -> "kvantálás") is thrown
-  // away; a compound word is explained through its parts instead.
-  const wiNorm = t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-    .replace(/\s*\(.*?\)\s*/g,'').replace(/[^a-z0-9]/g,'');
-  function wiRelevant(title, word){
-    const t = wiNorm(title), w = wiNorm(word);
-    if(!t || !w) return false;
-    if(t === w) return true;
-    // inflected/plural titles ("hegedűk") or a slightly longer form of the same word
-    if(t.length >= 4 && w.startsWith(t) && w.length - t.length <= 2) return true;
-    // v4.69: számjegyes toldalék ("Piranha 3D", "Alma 2") más cikk: film, játék, sorozat
-    if(w.length >= 4 && t.startsWith(w) && t.length - w.length <= 3 && !/\d/.test(t.slice(w.length))) return true;
-    return false;
-  }
-  let wiWordSet = null;
-  function splitCompound(word){
-    if(!wiWordSet){
-      wiWordSet = new Set();
-      try{ WORDS.forEach(x=>{ const v = String(x.w||'').toLowerCase(); if(/^[a-záéíóöőúüű]{2,}$/.test(v)) wiWordSet.add(v); }); }catch(e){}
-    }
-    const w = String(word||'').toLowerCase().trim();
-    if(!/^[a-záéíóöőúüű]{5,}$/.test(w)) return null;
-    // both parts known words is best; otherwise the longest known first part
-    // with a real-looking rest ("tigris" + "minta", "hegedű" + "húr")
-    let best = null;
-    for(let k = 2; k <= w.length - 3; k++){
-      const a = w.slice(0,k), b = w.slice(k);
-      const ka = wiWordSet.has(a), kb = wiWordSet.has(b);
-      if(!ka && !kb) continue;
-      if(!ka && a.length < 3) continue;
-      const score = (ka && kb ? 100 : 0) + (ka ? a.length : 0) + (kb ? b.length : 0);
-      if(!best || score > best.score) best = { a, b, score };
-    }
-    return best ? [best.a, best.b] : null;
-  }
-  async function lookupWord(word){
-    if(whatIsCache.has(word)) return whatIsCache.get(word);
-    let res = null;
-    // 1) the article for the word itself (redirects only if they still match)
-    try{ const r = await wikiSummary(word); if(r && !r.offTopic && wiRelevant(r.title, word)) res = r; }catch(e){}
-    // 2) a compound word: explain both parts
-    if(!res){
-      const parts = splitCompound(word);
-      if(parts){
-        const got = await Promise.all(parts.map(p=>wikiSummary(p).then(r=>r && !r.offTopic && wiRelevant(r.title, p) ? r : null).catch(()=>null)));
-        // v3.43: only when BOTH parts are explained — half an answer misleads ("autósiskola" ≠ "iskola")
-        if(got.every(Boolean)) res = { compound:true, parts: parts.map((p,k)=>({ w:p, r:got[k] })) };
-      }
-    }
-    // 3) a search — but only a hit whose title is this very word
-    if(!res){
-      try{
-        const sr = await fetchJson('https://hu.wikipedia.org/w/api.php?action=query&list=search&srlimit=8&format=json&origin=*&srsearch=' + encodeURIComponent(word));
-        const hits = ((sr && sr.query && sr.query.search) || []).filter(h=>wiRelevant(h.title, word));
-        for(const h of hits){ const r = await wikiSummary(h.title).catch(()=>null); if(r && !r.offTopic){ res = r; break; } }
-      }catch(e){}
-    }
-    // v3.43: whole sentences only — never stop in the middle of one
-    const cut = (t, n)=>{
-      if(!t) return t;
-      const sent = String(t).replace(/\s+/g,' ').trim().match(/[^.!?]+(?:[.!?]+|$)/g) || [t];
-      let out = '';
-      for(const x of sent){ if(out && (out + x).length > n) break; out += x; }
-      return out.trim();
-    };
-    if(res && res.text) res.text = cut(res.text, 320);
-    if(res && res.compound) res.parts.forEach(pt=>{ if(pt.r) pt.r.text = cut(pt.r.text, 200); });
-    whatIsCache.set(word, res);
-    return res;
-  }
   let whatIsWord = '';
   // v4.68: saját rajz a szóhoz (szokepek/<kód>.webp, a szó SHA-1 első 10 hexa jegye); ha nincs, a Wikipédia képe marad
   async function wiOwnImg(word){
@@ -9056,31 +8961,15 @@ try{
     body.innerHTML = '<div class="whatis-loading">Keresem… ⏳</div>';
     document.getElementById('whatis-search').href = 'https://www.google.com/search?tbm=isch&safe=active&q=' + encodeURIComponent(word);
     ov.classList.remove('hidden');
-    const [res, own] = await Promise.all([lookupWord(word), wiOwnImg(word)]);
+    const ownUrl = wiHiddenImgs().includes(word) ? '' : await wiOwnImg(word);
+    const ownOk = ownUrl && await new Promise(r=>{ const i = new Image(); i.onload = ()=>r(true); i.onerror = ()=>r(false); i.src = ownUrl; });
     if(whatIsWord !== word || ov.classList.contains('hidden')) return;
-    const ownImg = alt=>`<img class="whatis-img" alt="" src="${escapeHtml(own)}"${alt ? ` data-alt="${escapeHtml(alt)}"` : ''} loading="eager">`;
-    if(!res){
-      if(own){ body.innerHTML = ownImg('') + `<p class="whatis-text">Leírást nem találtam, de így rajzolhatod le. ✏️</p>`; wireWhatIsImg(body, word); return; }
-      body.innerHTML = `<p class="whatis-none">Erről a szóról nem találtam megbízható leírást. 🤔<br>Nézd meg képeken — a gomb új lapon nyílik, az óra közben megy tovább.</p>`;
-      return;
-    }
-    if(res.compound){
-      const found = res.parts.filter(pt=>pt.r);
-      const img = (found.find(pt=>pt.r.img) || {}).r;
-      const head = `Összetett szó, a részei: <b>${res.parts.map(pt=>escapeHtml(pt.w)).join(' + ')}</b>`;
-      body.innerHTML =
-        `<div class="whatis-approx">${head}</div>` +
-        (own ? ownImg(img && img.img) : (img ? `<img class="whatis-img" alt="" src="${escapeHtml(img.img)}" referrerpolicy="no-referrer" loading="eager">` : '')) +
-        found.map(pt=>`<p class="whatis-text"><b>${escapeHtml(pt.w)}:</b> ${escapeHtml(pt.r.text)}</p>`).join('') +
-        `<div class="whatis-src-row">Forrás: Wikipédia</div>`;
+    if(ownOk){
+      body.innerHTML = `<img class="whatis-img whatis-own" alt="" src="${escapeHtml(ownUrl)}" loading="eager">`;
       wireWhatIsImg(body, word);
       return;
     }
-    body.innerHTML =
-      (own ? ownImg(res.img) : (res.img ? `<img class="whatis-img" alt="" src="${escapeHtml(res.img)}" referrerpolicy="no-referrer" loading="eager">` : '')) +
-      `<p class="whatis-text">${escapeHtml(res.text)}</p>` +
-      (res.url ? `<a class="whatis-src" href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer">Forrás: Wikipédia ↗</a>` : '');
-    wireWhatIsImg(body, word);
+    body.innerHTML = `<p class="whatis-none">Ehhez a szóhoz még nincs rajz. 🤔<br>Nézd meg képeken — a gomb új lapon nyílik, az óra közben megy tovább.</p>`;
   }
   function wireWhatIsImg(body, word){
     const img = body.querySelector('.whatis-img');

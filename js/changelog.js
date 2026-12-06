@@ -2,6 +2,12 @@
 // Minden új verzió ide kerül, ÉS a js/picasso.js APP_VERSION értéke is átírandó
 // (a tesztek ellenőrzik, hogy a kettő egyezik).
 export const CHANGELOG = [
+  { version:'4.71', changes:[
+    'A „Mi ez?” ablakban nincs többé Wikipédia: csak a szó saját rajza látszik; ha még nincs rajz, a „Képek keresése” gomb marad. A játék így semmit sem küld a Wikipédiának.'
+  ]},
+  { version:'4.70', changes:[
+    'A „Mi ez?” ablakban, ha van saját rajz a szóhoz, csak a rajz látszik, leírás nélkül; rajz nélküli szavaknál a Wikipédia képe és leírása marad.'
+  ]},
   { version:'4.69', changes:[
     'Javítás: a „Mi ez?” nem fogad el számmal bővített címet (pl. „Piranha 3D” film a „piranha” hal helyett), és a horror/vígjáték/thriller leírású cikkeket is kiszűri.'
   ]},

@@ -1836,6 +1836,7 @@
   .whatis-card h2{ font-family:'Kalam',cursive; color:var(--chalk); margin:2px 30px 10px 0; font-size:1.8rem; line-height:1.15; }
   .whatis-close{ position:absolute; top:10px; right:10px; width:32px; height:32px; min-height:0; padding:0; border-radius:50%;
     background:rgba(0,0,0,.25); color:var(--chalk); border:none; box-shadow:none; font-size:1rem; cursor:pointer; }
+  .whatis-img.whatis-own{ max-height:320px; }
   .whatis-img{ display:block; max-width:100%; max-height:220px; margin:0 auto 12px; border-radius:12px; background:#fff; object-fit:contain; }
   .whatis-text{ margin:0 0 8px; line-height:1.5; color:var(--chalk); font-size:.95rem; }
   .whatis-approx{ font-size:.82rem; color:var(--chalk-dim); margin-bottom:6px; }
