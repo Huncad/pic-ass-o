@@ -2,6 +2,12 @@
 // Minden új verzió ide kerül, ÉS a js/picasso.js APP_VERSION értéke is átírandó
 // (a tesztek ellenőrzik, hogy a kettő egyezik).
 export const CHANGELOG = [
+  { version:'4.68', changes:[
+    'A „Mi ez?” ablakban először a szó saját, egyszerű rajza látszik (kb. 8700 szóhoz), alatta a Wikipédia leírása; ha nincs rajz, a Wikipédia képe jelenik meg.'
+  ]},
+  { version:'4.67', changes:[
+    'Javítás: a „Mi ez?” ablakban újra megjelenik a Wikipédia képe (a kép a thumb.wikimedia.org címről jön, amit a tartalombiztonsági szabály eddig letiltott).'
+  ]},
   { version:'4.66', changes:[
     'Admin: új „🎲 Játéknapló” fül — az összes befejezett játék, a vendégek beceneveivel együtt (mikor, kik játszottak, mennyi pontot értek el), szűréssel és játékosonkénti összesítéssel. A napló 90 napig marad meg a játékszerveren, az Adatvédelmi tájékoztató is ezt írja.'
   ]},

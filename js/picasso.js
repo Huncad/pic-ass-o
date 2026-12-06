@@ -2,7 +2,7 @@ import { badNameReason, normalize, squash, editDistance, guessVerdict, isPlainOb
 import { Account } from './account.js';
 import { initProfile, openProfile, openTrophyBoard, levelOf, levelTitle, achievementsOf, TIERS } from './profile.js';
 // v4.30: the game's version (the release notes in js/changelog.js must start with it)
-const APP_VERSION = '4.66';
+const APP_VERSION = '4.68';
 // Pinned to an exact version on purpose: Trystero picks its signalling relays
 // from a list that changes between releases, so an unpinned import can leave
 // two devices (e.g. a phone with a cached older copy and a PC) using different
@@ -9037,6 +9037,14 @@ try{
     return res;
   }
   let whatIsWord = '';
+  // v4.68: saját rajz a szóhoz (szokepek/<kód>.webp, a szó SHA-1 első 10 hexa jegye); ha nincs, a Wikipédia képe marad
+  async function wiOwnImg(word){
+    try{
+      if(!(window.crypto && crypto.subtle)) return '';
+      const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(String(word).trim()));
+      return 'szokepek/' + Array.from(new Uint8Array(buf)).slice(0,5).map(b=>b.toString(16).padStart(2,'0')).join('') + '.webp';
+    }catch(e){ return ''; }
+  }
   async function openWhatIs(word){
     if(!word) return;
     whatIsWord = word;
@@ -9047,9 +9055,11 @@ try{
     body.innerHTML = '<div class="whatis-loading">Keresem… ⏳</div>';
     document.getElementById('whatis-search').href = 'https://www.google.com/search?tbm=isch&safe=active&q=' + encodeURIComponent(word);
     ov.classList.remove('hidden');
-    const res = await lookupWord(word);
+    const [res, own] = await Promise.all([lookupWord(word), wiOwnImg(word)]);
     if(whatIsWord !== word || ov.classList.contains('hidden')) return;
+    const ownImg = alt=>`<img class="whatis-img" alt="" src="${escapeHtml(own)}"${alt ? ` data-alt="${escapeHtml(alt)}"` : ''} loading="eager">`;
     if(!res){
+      if(own){ body.innerHTML = ownImg('') + `<p class="whatis-text">Leírást nem találtam, de így rajzolhatod le. ✏️</p>`; wireWhatIsImg(body, word); return; }
       body.innerHTML = `<p class="whatis-none">Erről a szóról nem találtam megbízható leírást. 🤔<br>Nézd meg képeken — a gomb új lapon nyílik, az óra közben megy tovább.</p>`;
       return;
     }
@@ -9059,14 +9069,14 @@ try{
       const head = `Összetett szó, a részei: <b>${res.parts.map(pt=>escapeHtml(pt.w)).join(' + ')}</b>`;
       body.innerHTML =
         `<div class="whatis-approx">${head}</div>` +
-        (img ? `<img class="whatis-img" alt="" src="${escapeHtml(img.img)}" referrerpolicy="no-referrer" loading="eager">` : '') +
+        (own ? ownImg(img && img.img) : (img ? `<img class="whatis-img" alt="" src="${escapeHtml(img.img)}" referrerpolicy="no-referrer" loading="eager">` : '')) +
         found.map(pt=>`<p class="whatis-text"><b>${escapeHtml(pt.w)}:</b> ${escapeHtml(pt.r.text)}</p>`).join('') +
         `<div class="whatis-src-row">Forrás: Wikipédia</div>`;
       wireWhatIsImg(body, word);
       return;
     }
     body.innerHTML =
-      (res.img ? `<img class="whatis-img" alt="" src="${escapeHtml(res.img)}" referrerpolicy="no-referrer" loading="eager">` : '') +
+      (own ? ownImg(res.img) : (res.img ? `<img class="whatis-img" alt="" src="${escapeHtml(res.img)}" referrerpolicy="no-referrer" loading="eager">` : '')) +
       `<p class="whatis-text">${escapeHtml(res.text)}</p>` +
       (res.url ? `<a class="whatis-src" href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer">Forrás: Wikipédia ↗</a>` : '');
     wireWhatIsImg(body, word);
@@ -9075,7 +9085,11 @@ try{
     const img = body.querySelector('.whatis-img');
     if(!img) return;
     if(wiHiddenImgs().includes(word)){ img.remove(); return; }
-    img.addEventListener('error', ()=>{ img.remove(); bad.remove(); }, { once:true });
+    img.addEventListener('error', ()=>{
+      const alt = img.dataset.alt;   // v4.68: nincs saját rajz → a Wikipédia képe
+      if(alt){ delete img.dataset.alt; img.referrerPolicy = 'no-referrer'; img.src = alt; return; }
+      img.remove(); bad.remove();
+    });
     const bad = document.createElement('button');
     bad.type = 'button'; bad.className = 'whatis-badimg'; bad.textContent = '🚫 Nem ez a kép';
     bad.title = 'A kép nem ehhez a szóhoz tartozik — elrejtem, és ennél a szónál többé nem mutatom';
