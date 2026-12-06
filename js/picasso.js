@@ -2,7 +2,7 @@ import { badNameReason, normalize, squash, editDistance, guessVerdict, isPlainOb
 import { Account } from './account.js';
 import { initProfile, openProfile, openTrophyBoard, levelOf, levelTitle, achievementsOf, TIERS } from './profile.js';
 // v4.30: the game's version (the release notes in js/changelog.js must start with it)
-const APP_VERSION = '4.68';
+const APP_VERSION = '4.69';
 // Pinned to an exact version on purpose: Trystero picks its signalling relays
 // from a list that changes between releases, so an unpinned import can leave
 // two devices (e.g. a phone with a cached older copy and a PC) using different
@@ -8953,7 +8953,7 @@ try{
     // the name is not what the drawer needs ("Ász" the film, "Fészek" the club)
     const about = (String(d.description || '') + ' ' + String(d.extract || '').slice(0, 160)).toLowerCase();
     const offTopic = WI_OFFTOPIC.test(String(d.description || '').toLowerCase()) ||
-      /^[^.]{0,120}\b(település|község|városrész|falu|amerikai film|magyar film|filmdráma|televíziós sorozat|tévésorozat|együttes|zenekar|nagylemez|stúdióalbum|kislemez|regény|folyóirat|videójáték|labdarúgó|színész|énekes|politikus|keresztnév|vezetéknév|családnév)\b/.test(about);
+      /^[^.]{0,120}\b(település|község|városrész|falu|amerikai film|magyar film|horror|vígjáték|thriller|akciófilm|filmsorozat|filmdráma|televíziós sorozat|tévésorozat|együttes|zenekar|nagylemez|stúdióalbum|kislemez|regény|folyóirat|videójáték|labdarúgó|színész|énekes|politikus|keresztnév|vezetéknév|családnév)\b/.test(about);
     let img = (d.thumbnail && d.thumbnail.source) || '';
     // maps, flags, coats of arms, logos, charts and portraits are not pictures of the thing
     if(img && WI_BADIMG.test(decodeURIComponent(img))) img = '';
@@ -8977,7 +8977,8 @@ try{
     if(t === w) return true;
     // inflected/plural titles ("hegedűk") or a slightly longer form of the same word
     if(t.length >= 4 && w.startsWith(t) && w.length - t.length <= 2) return true;
-    if(w.length >= 4 && t.startsWith(w) && t.length - w.length <= 3) return true;
+    // v4.69: számjegyes toldalék ("Piranha 3D", "Alma 2") más cikk: film, játék, sorozat
+    if(w.length >= 4 && t.startsWith(w) && t.length - w.length <= 3 && !/\d/.test(t.slice(w.length))) return true;
     return false;
   }
   let wiWordSet = null;

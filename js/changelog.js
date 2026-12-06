@@ -2,6 +2,9 @@
 // Minden új verzió ide kerül, ÉS a js/picasso.js APP_VERSION értéke is átírandó
 // (a tesztek ellenőrzik, hogy a kettő egyezik).
 export const CHANGELOG = [
+  { version:'4.69', changes:[
+    'Javítás: a „Mi ez?” nem fogad el számmal bővített címet (pl. „Piranha 3D” film a „piranha” hal helyett), és a horror/vígjáték/thriller leírású cikkeket is kiszűri.'
+  ]},
   { version:'4.68', changes:[
     'A „Mi ez?” ablakban először a szó saját, egyszerű rajza látszik (kb. 8700 szóhoz), alatta a Wikipédia leírása; ha nincs rajz, a Wikipédia képe jelenik meg.'
   ]},
