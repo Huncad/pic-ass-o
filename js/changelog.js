@@ -2,6 +2,9 @@
 // Minden új verzió ide kerül, ÉS a js/picasso.js APP_VERSION értéke is átírandó
 // (a tesztek ellenőrzik, hogy a kettő egyezik).
 export const CHANGELOG = [
+  { version:'4.72', changes:[
+    'Új saját rajzok a „Mi ez?” ablakhoz: 374 szóhoz készült, kézzel átnézett rajz (csak az egyértelműek), és a piranha rajza fogakkal javítva.'
+  ]},
   { version:'4.71', changes:[
     'A „Mi ez?” ablakban nincs többé Wikipédia: csak a szó saját rajza látszik; ha még nincs rajz, a „Képek keresése” gomb marad. A játék így semmit sem küld a Wikipédiának.'
   ]},
