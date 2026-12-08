@@ -2,6 +2,9 @@
 // Minden új verzió ide kerül, ÉS a js/picasso.js APP_VERSION értéke is átírandó
 // (a tesztek ellenőrzik, hogy a kettő egyezik).
 export const CHANGELOG = [
+  { version:'4.75', changes:[
+    'Újabb újrarajzolt szóképek: 430 korábban kiszedett szó új, egyértelműbb rajzot kapott (átnézve), így már 4740 szónak van saját rajza.'
+  ]},
   { version:'4.74', changes:[
     'Újrarajzolt szóképek: 76 korábban kiszedett szó új, egyértelműbb rajzot kapott (átnézve).'
   ]},
