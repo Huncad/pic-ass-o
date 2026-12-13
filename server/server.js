@@ -817,7 +817,11 @@ const server = http.createServer((req, res) => {
 // a konténer 512 MB-ja elfogyott volna). Kis ablak, kontextus-megtartás nélkül: a nagy üzenetek (teljes rajz)
 // így is jól tömörödnek. WS_DEFLATE=regi: a korábbi beállítás, WS_DEFLATE=ki: nincs tömörítés.
 const DEFLATE = process.env.WS_DEFLATE === 'ki' ? false : process.env.WS_DEFLATE === 'regi' ? { threshold: 2048 } : {
-  threshold: 2048, serverNoContextTakeover: true, clientNoContextTakeover: true, serverMaxWindowBits: 10, clientMaxWindowBits: 10,
+  // v4.77: NINCS clientMaxWindowBits! Az iPhone/Safari a tömörítést paraméter nélkül kéri
+  // („permessage-deflate”), és ha itt szám áll, a ws könyvtár 400-zal elutasítja az egész kapcsolatot.
+  // v4.52 óta (2026.11.15.) emiatt egyetlen iPhone sem érte el a szervert: P2P-re váltottak, a szobák
+  // nem látszottak a listán, és a játékaik nem kerültek se a ranglistára, se a játéknaplóba.
+  threshold: 2048, serverNoContextTakeover: true, clientNoContextTakeover: true, serverMaxWindowBits: 10,
   zlibDeflateOptions: { level: 4, memLevel: 4 }, concurrencyLimit: 4
 };
 let memWarned = false;

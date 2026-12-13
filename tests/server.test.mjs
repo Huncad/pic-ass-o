@@ -360,6 +360,18 @@ test('v4.76: a szoba a listán marad akkor is, ha a nyitó böngészője nem fri
   await host.close();
 });
 
+test('v4.77: az iPhone/Safari tömörítési ajánlatával (paraméter nélküli permessage-deflate) is lehet csatlakozni', async () => {
+  const status = await new Promise((resolve, reject) => {
+    const q = http.request({ port: PORT, host: '127.0.0.1', path: '/ws', headers: { Connection: 'Upgrade', Upgrade: 'websocket', Origin: ORIGIN,
+      'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Extensions': 'permessage-deflate' } });
+    q.on('upgrade', (r, sock) => { sock.destroy(); resolve(r.statusCode); });
+    q.on('response', r => resolve(r.statusCode));
+    q.on('error', reject);
+    q.end();
+  });
+  assert.equal(status, 101);
+});
+
 test('akciókorlát: a chat-áradatot a szerver eldobja, a rajz forgalmát nem', async () => {
   const a = client('kkkk1'), b = client('llll1');
   await Promise.all([a.connect(), b.connect()]);
