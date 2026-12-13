@@ -62,7 +62,7 @@ apt-get update && apt-get install -y curl && BRANCH=test bash <(curl -fsSL https
 3. A végén ezt kell látnod: `✅ Kész! A szerver fut: http://192.168.50.251:8787/ranglista`
 4. Próbáld ki: a gépeden nyisd meg ezt a címet böngészőben. Az üres ranglistának kell megjelennie.
 
-**Frissítés később:** ugyanezt a sort futtasd újra a konzolban.
+**Frissítés később:** automatikus. A szerver 5 percenként megnézi a GitHubot, és ha a `server/` mappa változott azon az ágon, amelyikről telepítetted, magától frissít és újraindul. Ha épp nyitott szoba van, kivár (legfeljebb 2 órát). Kézzel is frissíthetsz: ugyanezt a sort futtasd újra a konzolban. Napló: `journalctl -u picasso-frissites -n 20`.
 
 ## 5. Elérhetővé tétel az interneten (Tailscale Funnel)
 

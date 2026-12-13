@@ -1,0 +1,8 @@
+[Unit]
+Description=PIC-ASS-O játékszerver automatikus frissítése a GitHubról
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/pic-ass-o/server/autofrissites.sh

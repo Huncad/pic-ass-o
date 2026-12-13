@@ -53,6 +53,11 @@ cp "$DIR/server/picasso.service" /etc/systemd/system/picasso.service
 systemctl daemon-reload
 systemctl enable -q picasso
 systemctl restart picasso
+# v4.76: automatikus frissítés — 5 percenként megnézi, változott-e a szerver a GitHubon
+echo "$BRANCH" > /etc/picasso-branch
+cp "$DIR/server/picasso-frissites.service" "$DIR/server/picasso-frissites.timer" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable -q --now picasso-frissites.timer
 sleep 1
 
 if curl -fsS http://127.0.0.1:8787/api/health >/dev/null; then
@@ -60,7 +65,7 @@ if curl -fsS http://127.0.0.1:8787/api/health >/dev/null; then
   echo
   echo "✅ Kész! A szerver fut: http://$IP:8787/ranglista"
   echo "   Napló:    journalctl -u picasso -f"
-  echo "   Frissítés: ugyanezt a parancsot futtasd újra."
+  echo "   Frissítés: automatikus, 5 percenként ($BRANCH ág). Kézzel: ugyanezt a parancsot futtasd újra."
 else
   echo "❌ A szerver nem indult el. Nézd meg: journalctl -u picasso -n 50" >&2
   exit 1
