@@ -39,7 +39,7 @@ before(async () => {
   await new Promise(r => acctSrv.listen(0, '127.0.0.1', r));
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'picasso-test-'));
   proc = spawn(process.execPath, [process.env.PICASSO_SERVER_JS || path.join(ROOT, 'server', 'server.js')], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, ACCOUNT_API_BASE: `http://127.0.0.1:${acctSrv.address().port}`, MIN_GAME_MS: '300' }, stdio: ['ignore', 'pipe', 'pipe']
+    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, ACCOUNT_API_BASE: `http://127.0.0.1:${acctSrv.address().port}`, MIN_GAME_MS: '300', DIR_TTL_MS: '1500' }, stdio: ['ignore', 'pipe', 'pipe']
   });
   proc.stdout.on('data', () => {});
   proc.stderr.on('data', d => process.stderr.write(d));
@@ -340,6 +340,24 @@ test('v4.66: a játéknapló a vendégeket is tartalmazza, de csak aláírt kér
   const pub = await (await fetch(`http://127.0.0.1:${PORT}/api/ranglista?napok=0`)).json();
   assert.ok(!JSON.stringify(pub).includes('Naplos'), 'a vendég nem kerül a ranglistára');
   await Promise.all([x.close(), y.close()]);
+});
+
+test('v4.76: a szoba a listán marad akkor is, ha a nyitó böngészője nem frissíti a hirdetést', async () => {
+  const host = client('dirhost1');
+  await host.connect();
+  await host.join('room-dirkeep');
+  host.ws.send(JSON.stringify({ t: 'dir', d: { id: 'h:0123abcd', name: 'Háttérben', hostName: 'Adam', players: 1, max: 0 } }));
+  await sleep(2500);   // a TTL (1,5 mp) bőven lejárt, a nyitó közben nem hirdetett újra
+  const seen = await new Promise((resolve, reject) => {
+    const ws = new WebSocket(URL_WS, { origin: ORIGIN });
+    const got = [];
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', v: 2, r: 0, id: 'dirlobby1', token: 'tok-dirlobby1', dir: true })));
+    ws.on('message', b => { const m = JSON.parse(b.toString()); if (m.t === 'dir') got.push(m.d); });
+    ws.on('error', reject);
+    setTimeout(() => { ws.terminate(); resolve(got); }, 400);
+  });
+  assert.ok(seen.some(d => d.id === 'h:0123abcd' && d.name === 'Háttérben'), 'a szoba eltűnt a listáról');
+  await host.close();
 });
 
 test('akciókorlát: a chat-áradatot a szerver eldobja, a rajz forgalmát nem', async () => {
