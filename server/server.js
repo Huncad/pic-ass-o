@@ -54,7 +54,7 @@ const MAX_BUFFERED = 600;            // ennyi üzenetet tárolunk el neki közbe
 const MAX_PAYLOAD = 2 * 1024 * 1024; // egy üzenet max. mérete (a késői belépő teljes rajzot kap)
 const MAX_ROOM_PEERS = 40;
 const MAX_ROOMS = Number(process.env.MAX_ROOMS || 500);
-const DIR_TTL_MS = 30_000;           // ennyi ideig él egy szoba-hirdetés frissítés nélkül
+const DIR_TTL_MS = Number(process.env.DIR_TTL_MS) || 30_000;   // ennyi ideig él egy szoba-hirdetés frissítés nélkül (a tesztek rövidebbre veszik)
 const RATE_PER_SEC = 200;            // üzenet / mp / kapcsolat (rajzolásnál sok kicsi jön)
 const RATE_BURST = 600;              // v4.30: egyszeri löket (újracsatlakozáskor a böngésző akár 400 üzenetet küld újra)
 const THROTTLE_CLOSE_MAX = 3;        // v4.30: percenként legfeljebb ennyiszer bontunk túlterhelés miatt (utána csak eldobunk)
@@ -1106,6 +1106,18 @@ setInterval(() => {
     try{ ws.ping(); }catch(e){}
   });
 }, HEARTBEAT_MS);
+// v4.76: amíg a szobában van valaki, a szerver maga tartja életben a hirdetését. Korábban csak a
+// szobanyitó böngészője frissítette 5 mp-enként — ha a nyitó háttérbe tette a lapot (vagy a telefonján
+// átváltott a Messengerre, hogy elküldje a kódot), a böngésző lelassította/leállította az időzítőt,
+// és 30 mp után a szoba eltűnt a többiek listájáról („Még nincs nyitva szoba”), pedig élt.
+setInterval(() => {
+  const now = Date.now();
+  directory.forEach(e => {
+    if(!e.room || roomMembers(e.room).size === 0) return;
+    e.at = now;
+    if(now - (e.bcastAt || 0) >= DIR_REBROADCAST_MS){ e.bcastAt = now; broadcastDir(e.d, e.from); }
+  });
+}, Math.min(5000, Math.floor(DIR_TTL_MS / 3))).unref?.();
 setInterval(() => {
   const now = Date.now();
   directory.forEach((e, k) => { if(now - e.at > DIR_TTL_MS) directory.delete(k); });
